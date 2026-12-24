@@ -1,0 +1,85 @@
+---
+name: TestMu Embody
+vendor: "TestMu AI"
+logo: /logos/testmu-embody.png
+category: tool-sandbox
+docVersion: "1.0"
+updated: 2026-12-24
+description: 맥·리눅스 데스크톱·에뮬레이터·실제 단말을 하나의 호스팅 MCP 서버로 빌려 쓰는 에이전트 샌드박스
+website: https://www.testmuai.com/embody/
+repo: https://github.com/LambdaTest/embody
+docs: https://www.testmuai.com/support/docs/embody-overview/
+tags: [sandbox, agent, mcp, cloud, typescript]
+language: TypeScript
+license: Apache-2.0
+pricing: [open-source, free-tier, paid]
+pricingNote: "CLI와 SDK는 오픈이고 무료로 시작합니다. 호스팅 머신은 리스가 살아 있는 1분마다 크레딧을 씁니다."
+pricingTiers:
+  - { plan: "Free", price: "무료", note: "크레딧 500 1회, 카드 불필요, 병렬 세션 1개, 리스 최대 30분" }
+  - { plan: "Starter", price: "$9/월", note: "월 1,000 크레딧, 병렬 세션 2개, 리스 최대 2시간, 실제 iPhone·Android 단말" }
+  - { plan: "Builder", price: "$49/월", note: "월 5,500 크레딧, 병렬 세션 5개" }
+  - { plan: "Team", price: "$149/월", note: "월 20,000 크레딧, 병렬 세션 20개, 리스 최대 6시간" }
+  - { plan: "Enterprise", price: "별도 문의", note: "한도와 지원을 맞춤 구성" }
+pricingSource: https://www.testmuai.com/pricing/?product=embody
+pricingCheckedAt: "2026-12-24"
+related: [e2b, daytona]
+samples:
+  - version: "TypeScript · 에뮬레이터 조작"
+    lang: typescript
+    diagram: |
+      flowchart LR
+        agent[AI 에이전트] --> mcp[Embody MCP 서버]
+        mcp --> lease[(빌린 머신)]
+        lease --> shot[스크린샷 · UI 트리]
+        lease --> logs[단말 로그]
+    code: |
+      import { Client } from '@testmuai/embody-sdk';
+
+      // 환경 변수 LT_USERNAME, LT_ACCESS_KEY를 읽습니다.
+      const client = new Client();
+
+      const lease = await client.leases.create({ template: 'android-emulator' });
+      try {
+        // 스크린샷과, 머신이 제공하면 번호가 매겨진 UI 트리까지.
+        const shot = await lease.look({ maxEdge: 1024 });
+        await lease.input.tap(100, 200);
+        await lease.input.type('hello');
+        const result = await lease.process.exec('getprop ro.build.version.release');
+        console.log(shot.width, shot.height, result);
+      } finally {
+        await lease.release(); // 머신은 다음 사용자를 위해 초기화됩니다
+      }
+    description: |
+      ### 언제 쓰나
+      리눅스 컨테이너로는 줄 수 없는 머신 위에서 에이전트가 움직여야 할 때 —
+      실제 iPhone, 실제 Android 단말, 또는 Xcode와 iOS 시뮬레이터가 있는 맥.
+
+      ### 흐름
+      `leases.create`로 머신이 준비될 때까지 잡고, `look`이 번호가 매겨진 UI 트리와
+      스크린샷을 돌려주며, `process.exec`로 명령을 실행하고, `release`로 머신을
+      반납하면 초기화됩니다.
+---
+
+## 개요
+
+TestMu Embody는 에이전트에게 프로세스가 아니라 머신 한 대를 통째로 빌려줍니다. 
+`embody-mcp.lambdatest.com/mcp` 하나로 Xcode가 설치된 macOS VM, iOS 시뮬레이터, 리눅스 데스크톱, Android 에뮬레이터, 실제 Android 단말, 실제 iPhone을 빌리고, 에이전트는 화면을 보고 탭·입력하고 빌드를 설치하며 logcat이나 iOS 시스템 로그를 읽고 화면을 녹화합니다.
+
+```mermaid
+flowchart LR
+  agent[AI 에이전트] --> mcp[Embody MCP 서버]
+  mcp --> lease[(빌린 머신)]
+  lease --> shot[스크린샷 · UI 트리]
+  lease --> logs[단말 로그]
+```
+
+클라이언트는 URL 하나와 브라우저 OAuth 로그인으로 붙으므로 설정 파일에 액세스 키를 두지 않습니다. CI에서는 `LT_USERNAME`과 `LT_ACCESS_KEY`를 씁니다. 
+리스는 기본 30분, 상위 플랜에서 최대 6시간이고, 10분간 아무 동작이 없으면 끝납니다. 
+CLI·타입스크립트 SDK·에이전트 스킬은 Apache-2.0이고, 머신은 호스팅형입니다.
+
+**코드 샘플** 탭에서 Android 에뮬레이터를 빌려 조작하는 예를 볼 수 있습니다.
+
+## 언제 쓰나
+
+작업이 컨테이너 밖으로 나갈 때 TestMu Embody를 고릅니다 — 실제 Android 단말에 APK 설치, 실제 iPhone에서 빌드 실행, Xcode가 필요한 작업, 사용자가 실제로 쓰는 하드웨어에서의 버그 재현. 
+모델이 만든 코드를 일회용 리눅스 상자에서 돌리는 일이라면 코드 샌드박스가 더 맞습니다.

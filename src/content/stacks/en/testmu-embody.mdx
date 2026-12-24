@@ -1,0 +1,86 @@
+---
+name: TestMu Embody
+vendor: "TestMu AI"
+logo: /logos/testmu-embody.png
+category: tool-sandbox
+docVersion: "1.0"
+updated: 2026-12-24
+description: Agent sandbox that leases a Mac, a Linux desktop, an emulator or a real phone over one hosted MCP server
+website: https://www.testmuai.com/embody/
+repo: https://github.com/LambdaTest/embody
+docs: https://www.testmuai.com/support/docs/embody-overview/
+tags: [sandbox, agent, mcp, cloud, typescript]
+language: TypeScript
+license: Apache-2.0
+pricing: [open-source, free-tier, paid]
+pricingNote: "Open CLI and SDK, free to start. A hosted machine spends credits for each minute of an active lease."
+pricingTiers:
+  - { plan: "Free", price: "Free", note: "500 credits once, no card, 1 parallel session, leases up to 30 minutes" }
+  - { plan: "Starter", price: "$9/mo", note: "1,000 credits a month, 2 parallel sessions, leases up to 2 hours, real iPhone and Android devices" }
+  - { plan: "Builder", price: "$49/mo", note: "5,500 credits a month, 5 parallel sessions" }
+  - { plan: "Team", price: "$149/mo", note: "20,000 credits a month, 20 parallel sessions, leases up to 6 hours" }
+  - { plan: "Enterprise", price: "Custom", note: "Tailored limits and support" }
+pricingSource: https://www.testmuai.com/pricing/?product=embody
+pricingCheckedAt: "2026-12-24"
+related: [e2b, daytona]
+samples:
+  - version: "TypeScript · drive an emulator"
+    lang: typescript
+    diagram: |
+      flowchart LR
+        agent[AI agent] --> mcp[Embody MCP server]
+        mcp --> lease[(leased machine)]
+        lease --> shot[screenshot / UI tree]
+        lease --> logs[device logs]
+    code: |
+      import { Client } from '@testmuai/embody-sdk';
+
+      // Reads LT_USERNAME and LT_ACCESS_KEY from the environment.
+      const client = new Client();
+
+      const lease = await client.leases.create({ template: 'android-emulator' });
+      try {
+        // A screenshot, plus a numbered UI tree where the machine has one.
+        const shot = await lease.look({ maxEdge: 1024 });
+        await lease.input.tap(100, 200);
+        await lease.input.type('hello');
+        const result = await lease.process.exec('getprop ro.build.version.release');
+        console.log(shot.width, shot.height, result);
+      } finally {
+        await lease.release(); // the machine is wiped for the next user
+      }
+    description: |
+      ### When to use
+      Reach for TestMu Embody when the agent has to act on a machine a Linux
+      container cannot give it: a real iPhone, a real Android phone, or a Mac
+      with Xcode and the iOS Simulator.
+
+      ### How it flows
+      `leases.create` holds a machine until it is ready, `look` returns a
+      screenshot with a numbered UI tree, `process.exec` runs a command, and
+      `release` hands the machine back to be wiped.
+---
+
+## Overview
+
+TestMu Embody lends an agent a whole machine instead of a process.
+One hosted MCP server at `embody-mcp.lambdatest.com/mcp` leases a macOS VM with Xcode, an iOS Simulator, a Linux desktop, an Android emulator, a real Android phone or a real iPhone, and the agent then looks at the screen, taps, types, installs builds, reads logcat or the iOS syslog and records the screen.
+
+```mermaid
+flowchart LR
+  agent[AI agent] --> mcp[Embody MCP server]
+  mcp --> lease[(leased machine)]
+  lease --> shot[screenshot / UI tree]
+  lease --> logs[device logs]
+```
+
+Clients connect with one URL and an OAuth sign-in in the browser, so there is no access key in a config file; CI uses `LT_USERNAME` and `LT_ACCESS_KEY` instead.
+A lease runs 30 minutes by default, up to 6 hours on the larger plans, and ends after 10 idle minutes.
+The CLI, the TypeScript SDK and the agent skills are Apache-2.0; the machines are hosted.
+
+The **Code samples** tab shows leasing an Android emulator and driving it.
+
+## When to use it
+
+Choose TestMu Embody when the work leaves the container: installing an APK on a real Android phone, opening a build on a real iPhone, running anything that needs Xcode, or reproducing a bug on the hardware a user actually holds.
+For running model-generated code in a throwaway Linux box, a code sandbox is the simpler fit.
